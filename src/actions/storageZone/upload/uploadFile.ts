@@ -4,6 +4,7 @@ import { createReadStream } from "node:fs";
 import stream from "node:stream";
 import { pipeline as streamPipeline } from "node:stream/promises";
 import pRetry, { AbortError } from "p-retry";
+import { uploadRetryStatusCodes } from "@/bunnyClient/bunnyClient.js";
 
 export const uploadFileHeaders = {
   headers: { "Content-Type": "application/octet-stream" },
@@ -27,12 +28,11 @@ const retryableUploadFile = async (
     );
     return;
   } catch (error) {
-    const retryStatusCodes = client.defaults.options.retry.statusCodes;
     const retryErrorCodes = client.defaults.options.retry.errorCodes;
     if (error instanceof RequestError) {
       const statusCode = error.response?.statusCode;
       let shouldRetry = !!(
-        statusCode && retryStatusCodes?.includes(statusCode)
+        statusCode && uploadRetryStatusCodes.includes(statusCode)
       );
       shouldRetry ||= !!retryErrorCodes?.includes(error.code);
       if (shouldRetry) {

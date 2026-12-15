@@ -2,7 +2,7 @@ import { uploadFile } from "@/actions/storageZone/upload/uploadFile.js";
 import {
   getBunnyClient,
   retryErrorCodes,
-  retryStatusCodes,
+  uploadRetryStatusCodes,
 } from "@/bunnyClient/bunnyClient.js";
 import {
   describe,
@@ -31,7 +31,7 @@ describe("uploadFile", () => {
     vi.clearAllMocks();
   });
 
-  describe.each(retryStatusCodes.map((statusCode) => [statusCode]))(
+  describe.each(uploadRetryStatusCodes.map((statusCode) => [statusCode]))(
     "When a %s error occurred",
     (statusCode) => {
       it("should throw after the retry limit", { timeout: 10000 }, async () => {
@@ -47,12 +47,12 @@ describe("uploadFile", () => {
     },
   );
 
-  describe("When a 400 error occurred", () => {
+  describe.each([[401], [403]])("When a %s error occurred", (statusCode) => {
     it("should throw and not retry to upload the file again", async () => {
       const putSpy = vi.spyOn(client.stream, "put");
 
       await expect(
-        uploadFile(client, `${baseUploadPath}400`, filePath),
+        uploadFile(client, `${baseUploadPath}${statusCode}`, filePath),
       ).rejects.toThrow(HTTPError);
 
       expect(putSpy).toHaveBeenCalledTimes(1);

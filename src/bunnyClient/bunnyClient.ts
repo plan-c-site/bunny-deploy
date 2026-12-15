@@ -6,7 +6,12 @@ const logRetry = (error: RequestError, retryCount: number) => {
   logNotice(`Retrying after error ${error.code}, retry #: ${retryCount}`);
 };
 
-export const retryStatusCodes = [408, 500, 502, 503, 504, 521, 522, 524];
+export const retryStatusCodes = [
+  408, 429, 500, 502, 503, 504, 521, 522, 524,
+];
+// Bunny storage intermittently answers a valid PUT with 400 Bad Request,
+// so uploads (and only uploads) retry on it too.
+export const uploadRetryStatusCodes = [...retryStatusCodes, 400];
 export const retryErrorCodes = [
   "ETIMEDOUT",
   "ECONNRESET",
